@@ -138,6 +138,19 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.86rem;color:var(--muted);margin:8px 0}
   .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+  /* Modal de confirmação próprio (padrão PrevTech, sem confirm() nativo) */
+  .modal-overlay{position:fixed;inset:0;z-index:60;background:rgba(6,38,77,.55);
+    display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal{background:#fff;border-radius:16px;max-width:420px;width:100%;
+    padding:20px;box-shadow:0 12px 32px rgba(6,38,77,.35)}
+  .modal h2{margin:0 0 8px;font-size:1.12rem}
+  .modal .modal-body{color:var(--text);overflow-wrap:anywhere}
+  .modal .modal-record{background:var(--bg);border:1px solid var(--border);
+    border-radius:10px;padding:10px 12px;margin:10px 0}
+  .modal .modal-actions{display:flex;gap:10px;margin-top:18px}
+  .modal .modal-actions button{flex:1;min-height:48px}
+  .btn-danger-solid{background:var(--err);color:#fff}
+  .btn-danger-solid:hover{background:#8f1d17}
 
   /* ---------- Celular: compacto, navegação inferior flutuante ---------- */
   @media (max-width:760px){
@@ -558,6 +571,18 @@
   Sistema desenvolvido por Domingos Barroso Neto
 </footer>
 
+<div class="modal-overlay hidden" id="confirm-overlay">
+  <div class="modal" role="alertdialog" aria-modal="true"
+       aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <h2 id="confirm-title">Confirmar</h2>
+    <div class="modal-body" id="confirm-body"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="confirm-cancel" type="button">Cancelar</button>
+      <button class="btn-danger-solid" id="confirm-ok" type="button">Excluir</button>
+    </div>
+  </div>
+</div>
+
 <script>
 "use strict";
 /*PURE-START*/
@@ -815,6 +840,29 @@ function updateUnreadBadge() {
   var badge = $("unread-badge");
   badge.textContent = state.unreadCount;
   badge.classList.toggle("hidden", !state.unreadCount);
+}
+
+// Confirmação em modal próprio (substitui o confirm() nativo).
+// options: { title, bodyHtml, confirmLabel, danger } -> Promise<boolean>
+var confirmResolve = null;
+function confirmAction(options) {
+  return new Promise(function (resolve) {
+    confirmResolve = resolve;
+    $("confirm-title").textContent = options.title || "Confirmar";
+    $("confirm-body").innerHTML = options.bodyHtml || "";
+    var ok = $("confirm-ok");
+    ok.textContent = options.confirmLabel || "Confirmar";
+    ok.className = options.danger === false ? "btn-primary" : "btn-danger-solid";
+    show("confirm-overlay");
+    $("confirm-cancel").focus();
+  });
+}
+function closeConfirm(result) {
+  if (!confirmResolve) return;
+  var resolve = confirmResolve;
+  confirmResolve = null;
+  hide("confirm-overlay");
+  resolve(result);
 }
 
 function appMessage(message, isError) {
@@ -1197,7 +1245,17 @@ async function openDetail(id) {
     });
     $("attachments-list").querySelectorAll("[data-delete-attachment]").forEach(function (button) {
       button.addEventListener("click", async function () {
-        if (!confirm("Excluir este anexo?")) return;
+        var attachment = data.attachments.find(function (entry) {
+          return entry.id === button.dataset.deleteAttachment;
+        });
+        var confirmed = await confirmAction({
+          title: "Excluir anexo?",
+          bodyHtml: '<div class="modal-record"><strong>' +
+            escapeHtml(attachment ? attachment.fileName : "Anexo") + "</strong></div>" +
+            "<p>O anexo será removido desta diligência.</p>",
+          confirmLabel: "Excluir"
+        });
+        if (!confirmed) return;
         try {
           await api("/v1/diligencias/items/" + item.id + "/attachments/" + button.dataset.deleteAttachment,
             { method: "DELETE" });
@@ -1291,6 +1349,7 @@ async function loadUsers() {
 
 function openUserForm(user) {
   state.editingUserId = user ? user.id : null;
+  state.editingUser = user || null;
   $("user-form-title").textContent = user ? "Editar usuário" : "Criar usuário";
   $("user-form-submit").textContent = user ? "Salvar alterações" : "Criar usuário";
   $("user-name").value = user ? user.name : "";
@@ -1322,6 +1381,23 @@ async function submitUserForm(event) {
   if (!state.editingUserId && !password) {
     showError("user-form-error", "Informe a senha do novo usuário (mínimo 8 caracteres).");
     return;
+  }
+  if (state.editingUserId && state.editingUser) {
+    var deactivating = state.editingUser.active && !$("user-active").checked;
+    if (deactivating || password) {
+      var actions = [];
+      if (deactivating) actions.push("desativar o acesso (as sessões abertas serão encerradas)");
+      if (password) actions.push("redefinir a senha");
+      var confirmed = await confirmAction({
+        title: deactivating ? "Desativar usuário?" : "Redefinir senha?",
+        bodyHtml: '<div class="modal-record"><strong>' +
+          escapeHtml(state.editingUser.name) + '</strong><br><span class="muted small">' +
+          escapeHtml(state.editingUser.email) + "</span></div>" +
+          "<p>Você vai " + actions.join(" e ") + " desta pessoa.</p>",
+        confirmLabel: deactivating ? "Desativar" : "Redefinir senha"
+      });
+      if (!confirmed) return;
+    }
   }
   setBusy("user-form-submit", true, "Salvando…");
   try {
@@ -1518,8 +1594,16 @@ $("detail-edit").addEventListener("click", function () {
 });
 $("detail-delete").addEventListener("click", async function () {
   if (!state.detailItem) return;
-  if (!confirm("Excluir a diligência #" + state.detailItem.numero +
-      " (mover para inativos)? Ela sai das listas e do dashboard.")) return;
+  var item = state.detailItem;
+  var confirmed = await confirmAction({
+    title: "Excluir a diligência #" + item.numero + "?",
+    bodyHtml: '<div class="modal-record"><strong>' + escapeHtml(item.servidor) + "</strong>" +
+      (item.matricula ? '<br><span class="muted small">Matrícula ' +
+        escapeHtml(item.matricula) + "</span>" : "") + "</div>" +
+      "<p>Ela será movida para os inativos e sai das listas e do dashboard.</p>",
+    confirmLabel: "Excluir"
+  });
+  if (!confirmed) return;
   try {
     await api("/v1/diligencias/items/" + state.detailItem.id, { method: "DELETE" });
     appMessage("Diligência excluída.", false);
@@ -1596,6 +1680,14 @@ $("password-form").addEventListener("submit", async function (event) {
   }
 });
 $("logout").addEventListener("click", function () { logout(true); });
+$("confirm-cancel").addEventListener("click", function () { closeConfirm(false); });
+$("confirm-ok").addEventListener("click", function () { closeConfirm(true); });
+$("confirm-overlay").addEventListener("click", function (event) {
+  if (event.target === $("confirm-overlay")) closeConfirm(false);
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") closeConfirm(false);
+});
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(function () { /* PWA opcional */ });
