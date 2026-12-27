@@ -751,7 +751,9 @@ function setBusy(buttonId, busy, busyText) {
 
 async function api(path, options) {
   options = options || {};
-  var headers = { "content-type": "application/json" };
+  // Sem corpo (GET/DELETE) não manda content-type: corpo JSON vazio
+  // era rejeitado pelo servidor e a exclusão falhava.
+  var headers = options.body ? { "content-type": "application/json" } : {};
   if (state.token) headers["authorization"] = "Bearer " + state.token;
   var response;
   try {
