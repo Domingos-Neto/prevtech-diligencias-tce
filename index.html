@@ -17,7 +17,7 @@
     --warn:#8a5a00; --warn-bg:#fff3d6; --radius:14px;
   }
   *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  html{-webkit-text-size-adjust:100%;scroll-padding-bottom:150px}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
        background:var(--bg);color:var(--text);line-height:1.45;font-size:16px}
   header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--navy),var(--navy-2));
@@ -29,7 +29,7 @@
   header .subtitle{font-size:.82rem;opacity:.88;white-space:nowrap}
   header .spacer{flex:1}
   header .who{font-size:.82rem;text-align:right;opacity:.95;min-width:0;
-              white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+              line-height:1.3;overflow-wrap:break-word}
   main{max-width:980px;margin:0 auto;padding:16px 14px 40px}
   main.narrow{max-width:520px}
   .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
@@ -40,6 +40,7 @@
   .muted{color:var(--muted)}
   .small{font-size:.88rem}
   .break{overflow-wrap:anywhere}
+  .email{overflow-wrap:break-word;word-break:normal;font-size:.94em}
   label{display:block;font-weight:600;font-size:.92rem;margin:12px 0 4px}
   input[type=text],input[type=email],input[type=password],input[type=date],
   input[type=number],input[type=file],input[type=search],select,textarea{
@@ -85,14 +86,14 @@
   .stat.danger b{color:var(--err)} .stat.warn b{color:var(--warn)} .stat.ok b{color:var(--ok)}
   .chart-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:6px}
   .donut{flex:none}
-  .donut-legend{flex:1;min-width:210px}
+  .donut-legend{flex:1;min-width:0;width:100%}
   .bar-row{display:flex;align-items:center;gap:10px;margin:6px 0}
-  .bar-row .bar-label{flex:0 0 118px;font-size:.9rem}
-  .bar-track{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:999px;height:10px;overflow:hidden}
+  .bar-row .bar-label{flex:0 0 134px;font-size:.9rem;white-space:nowrap}
+  .bar-track{flex:1;min-width:36px;background:var(--bg);border:1px solid var(--border);border-radius:999px;height:10px;overflow:hidden}
   .bar-fill{display:block;height:100%;background:var(--navy);border-radius:999px;min-width:0;transition:width .3s}
   .bar-fill.orange{background:var(--orange)} .bar-fill.green{background:var(--ok)}
   .bar-fill.gray{background:#93a5b8} .bar-fill.red{background:var(--err)}
-  .bar-row .bar-value{flex:0 0 30px;text-align:right;font-weight:700}
+  .bar-row .bar-value{flex:0 0 34px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
   .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
   table{border-collapse:collapse;width:100%;min-width:760px;background:#fff}
   th,td{padding:9px 10px;border-bottom:1px solid var(--border);text-align:left;font-size:.94rem;vertical-align:top}
@@ -142,13 +143,13 @@
   @media (max-width:760px){
     header{padding:8px 12px}
     header img{width:36px;height:36px}
-    header .brand{font-size:1.05rem}
-    header .subtitle{font-size:.78rem}
-    header .who{font-size:.76rem;max-width:38vw}
-    main{padding:12px 10px 104px}
+    header .brand{font-size:.98rem}
+    header .subtitle{font-size:.72rem;white-space:normal;line-height:1.25}
+    header .who{font-size:.72rem;max-width:46vw;flex:0 1 auto}
+    main{padding:12px 10px calc(140px + env(safe-area-inset-bottom))}
     .card{padding:14px 12px;margin-bottom:12px}
     h1{font-size:1.25rem} h2{font-size:1.02rem}
-    nav.tabs{position:fixed;left:10px;right:10px;bottom:10px;z-index:30;margin:0;
+    nav.tabs{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;margin:0;
       background:rgba(255,255,255,.96);border:1px solid var(--border);border-radius:999px;
       padding:6px;box-shadow:0 6px 20px rgba(6,38,77,.22);flex-wrap:nowrap}
     nav.tabs button{border:0;background:transparent;border-radius:999px;
@@ -163,7 +164,8 @@
     .stat span{font-size:.7rem}
     .chart-wrap{flex-direction:column;align-items:stretch}
     .donut{align-self:center}
-    .bar-row .bar-label{flex-basis:104px;font-size:.86rem}
+    .bar-row .bar-label{flex-basis:122px;font-size:.84rem}
+    .bar-row{gap:8px}
     .row{flex-direction:column;align-items:stretch;gap:2px}
     .row>*{min-width:0;width:100%}
     .row>.shrink{width:auto}
@@ -171,7 +173,7 @@
     .actions-row>*{width:auto;flex:1}
     .table-wrap{display:none}
     .items-cards{display:block}
-    footer{padding-bottom:104px}
+    footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
   }
 </style>
 </head>
@@ -317,8 +319,12 @@
               </select>
             </div>
             <div>
-              <label for="filter-data">Data de início a partir de</label>
-              <input id="filter-data" type="date">
+              <label for="filter-fatal-de">Data fatal de</label>
+              <input id="filter-fatal-de" type="date">
+            </div>
+            <div>
+              <label for="filter-fatal-ate">Data fatal até</label>
+              <input id="filter-fatal-ate" type="date">
             </div>
           </div>
           <div class="row">
@@ -489,7 +495,7 @@
               </select>
             </div>
             <div>
-              <label for="user-password" id="user-password-label">Senha (mínimo 8 caracteres)</label>
+              <label for="user-password" id="user-password-label">Senha inicial (mínimo 8 caracteres)</label>
               <input id="user-password" type="password" maxlength="128" autocomplete="new-password"
                      placeholder="Senha do usuário">
             </div>
@@ -649,6 +655,11 @@ function buildCsv(items) {
   });
   return lines.join("\r\n");
 }
+function breakEmail(value) {
+  // Oportunidades de quebra após @ e pontos: e-mail longo quebra ali,
+  // não no meio da palavra (overflow-wrap só age se ainda não couber).
+  return escapeHtml(value).replace(/@/g, "@<wbr>").replace(/\./g, ".<wbr>");
+}
 function escapeHtml(value) {
   return String(value === null || value === undefined ? "" : value)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -786,6 +797,9 @@ function enterApp() {
 }
 
 function switchTab(tab) {
+  // Filtros recolhem ao trocar de aba (valores aplicados são mantidos).
+  var filters = $("filters-details");
+  if (filters) filters.open = false;
   ["dashboard", "items", "users", "account"].forEach(function (name) {
     $("tab-" + name).classList.toggle("hidden", name !== tab);
   });
@@ -921,12 +935,14 @@ function currentFiltersQuery() {
   var busca = $("filter-busca").value.trim();
   var responsavel = $("filter-responsavel").value;
   var status = $("filter-status").value;
-  var data = $("filter-data").value;
+  var fatalDe = $("filter-fatal-de").value;
+  var fatalAte = $("filter-fatal-ate").value;
   var situacao = $("filter-situacao").value;
   if (busca) params.set("busca", busca);
   if (responsavel) params.set("responsavel", responsavel);
   if (status) params.set("status", status);
-  if (data) params.set("dataInicioMin", data);
+  if (fatalDe) params.set("dataFatalMin", fatalDe);
+  if (fatalAte) params.set("dataFatalMax", fatalAte);
   if (situacao) params.set("situacao", situacao);
   if ($("filter-unread").checked) params.set("notificacoes", "true");
   var query = params.toString();
@@ -1258,7 +1274,7 @@ async function loadUsers() {
         '<span class="pill ' + (user.role === "admin" ? "pill-em_andamento" : "pill-cancelada") + '">' +
         (user.role === "admin" ? "Administrador" : "Usuário") + "</span> " +
         (user.active ? "" : '<span class="pill pill-pendente">Inativo</span>') +
-        '<br><span class="muted small break">' + escapeHtml(user.email) + " · desde " +
+        '<br><span class="muted small email">' + breakEmail(user.email) + " · desde " +
         formatDateBR(user.createdAt) + '</span></div>' +
         '<button class="btn-ghost btn-small" type="button" data-edit-user="' + user.id + '">Editar</button></div>';
     }).join("");
@@ -1283,7 +1299,7 @@ function openUserForm(user) {
   $("user-password").value = "";
   $("user-password-label").textContent = user
     ? "Nova senha (opcional — deixe em branco para não alterar)"
-    : "Senha (mínimo 8 caracteres)";
+    : "Senha inicial (mínimo 8 caracteres)";
   $("user-password").placeholder = user ? "Deixar em branco para não alterar" : "Senha do usuário";
   $("user-active").checked = user ? user.active : true;
   $("user-active-row").classList.toggle("hidden", !user);
@@ -1331,8 +1347,8 @@ function renderAccount() {
   $("account-info").innerHTML =
     '<div class="list-item"><div class="grow"><span class="muted small">Nome</span><br><strong>' +
     escapeHtml(state.user.name) + "</strong></div></div>" +
-    '<div class="list-item"><div class="grow"><span class="muted small">E-mail</span><br><strong class="break">' +
-    escapeHtml(state.user.email) + "</strong></div></div>" +
+    '<div class="list-item"><div class="grow"><span class="muted small">E-mail</span><br><strong class="email">' +
+    breakEmail(state.user.email) + "</strong></div></div>" +
     '<div class="list-item"><div class="grow"><span class="muted small">Tipo</span><br><strong>' +
     (state.user.role === "admin" ? "Administrador" : "Usuário") + "</strong></div></div>" +
     '<div class="list-item"><div class="grow"><span class="muted small">Instituto</span><br><strong>' +
@@ -1485,7 +1501,8 @@ $("filter-clear").addEventListener("click", function () {
   $("filter-busca").value = "";
   $("filter-responsavel").value = "";
   $("filter-status").value = "";
-  $("filter-data").value = "";
+  $("filter-fatal-de").value = "";
+  $("filter-fatal-ate").value = "";
   $("filter-situacao").value = "";
   $("filter-unread").checked = false;
   loadItems();
